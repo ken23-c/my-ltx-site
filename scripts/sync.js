@@ -223,13 +223,13 @@ main().catch(e => { console.error('[sync] ERROR:', e.message); process.exit(1); 
 const MOVIES_FILE = path.join(ROOT, 'data', 'movies.json');
 function autoConfirmLinked() {
   try {
-    const movies = JSON.parse(fs.readFileSync(MOVIES_FILE, 'utf8'));
+    const data = JSON.parse(fs.readFileSync(MOVIES_FILE, 'utf8')); const movies = Array.isArray(data) ? data : (data.items || []);
     let changed = 0;
     for (const item of movies) {
       const hasLink = (typeof item.link === 'string' && item.link.trim()) || (Array.isArray(item.links) && item.links.some((l) => (typeof l === 'string' ? l.trim() : l && (l.url || l.href))));
       if (item.pending && hasLink) { item.pending = false; changed++; }
     }
-    if (changed && !DRY_RUN) fs.writeFileSync(MOVIES_FILE, JSON.stringify(movies, null, 2), 'utf8');
+    if (changed && !DRY_RUN) fs.writeFileSync(MOVIES_FILE, JSON.stringify(Array.isArray(data) ? movies : data), 'utf8');
     log('auto-confirm: ' + changed + ' linked item(s) pending -> confirmed');
   } catch (e) { log('auto-confirm skipped:', e.message); }
 }
