@@ -43,7 +43,7 @@ export async function onRequestGet({ request }) {
   if (w) {
     const q = new URLSearchParams({ w, output: 'webp', q: '80', url: target });
     if (h) q.set('h', h);
-    if (h) q.set('fit', 'cover');
+    if (h) { q.set('fit', 'cover'); q.set('a', 'right'); }
     tries.push('https://wsrv.nl/?' + q.toString());
   }
   tries.push(target);
