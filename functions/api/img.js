@@ -58,7 +58,7 @@ export async function onRequestGet({ request }) {
         status: 200,
         headers: {
           'Content-Type': type,
-          'Cache-Control': 'public, max-age=604800, immutable',
+          'Cache-Control': 'public, max-age=604800',
           'Access-Control-Allow-Origin': '*',
         },
       });
