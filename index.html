@@ -548,3 +548,26 @@ body.xd-only-sub .card:not([data-xd-sub]){display:none!important}
 </script>
 </body>
 </html>
+
+<script>
+/* 封面大图：弹窗里显示完整横版原封面，不要列表用的 360x500 右半边裁剪图 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'dialog.viewer img{object-fit:contain!important;object-position:center!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:82dvh!important}';
+  document.head.appendChild(css);
+  function fix(img) {
+    if (!img || !img.src || img.src.indexOf('/api/img') < 0) return;
+    try {
+      var u = new URL(img.src);
+      if (u.searchParams.get('w') === '1200' && !u.searchParams.has('h')) return;
+      u.searchParams.set('w', '1200');
+      u.searchParams.delete('h');
+      img.removeAttribute('srcset');
+      img.src = u.toString();
+    } catch (e) {}
+  }
+  function scan() { document.querySelectorAll('dialog.viewer img').forEach(fix); }
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'open'] });
+  scan();
+})();
+</script>
