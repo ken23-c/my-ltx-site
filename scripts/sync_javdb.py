@@ -362,4 +362,30 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    _exit_code = main()
+
+
+def auto_confirm_linked():
+    """有链接就自动转已确认：pending 且 link/links 非空 -> pending=False。"""
+    try:
+        with open(DATA, encoding="utf-8") as f:
+            data = json.load(f)
+        items = data.get("items", []) if isinstance(data, dict) else data
+        changed = 0
+        for m in items:
+            link = m.get("link")
+            has_link = bool(link.strip()) if isinstance(link, str) else bool(link or m.get("links"))
+            if m.get("pending") and has_link:
+                m["pending"] = False
+                changed += 1
+        if changed and "--dry-run" not in sys.argv:
+            with open(DATA, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        log(f"auto-confirm: {changed} linked item(s) pending -> confirmed")
+    except Exception as e:
+        log("auto-confirm skipped:", e)
+
+
+if __name__ == "__main__":
+    auto_confirm_linked()
+    sys.exit(_exit_code)
