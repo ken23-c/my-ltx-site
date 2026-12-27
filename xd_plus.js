@@ -20,7 +20,7 @@
   }
   function small(url, w) {
     if (!url) return '';
-    return url.replace(/w=\d+/, 'w=' + (w || 360));
+    w = w || 360; var u = String(url); if (u.indexOf('/api/img') < 0) return u.replace(/w=\d+/, 'w=' + w); u = u.replace(/([?&])w=\d+/, '$1w=' + w); if (/[?&]h=\d+/.test(u)) u = u.replace(/([?&])h=\d+/, '$1h=' + Math.round(w * 1.5)); else u += (u.indexOf('?') >= 0 ? '&' : '?') + 'h=' + Math.round(w * 1.5); if (/[?&]v=\d+/.test(u)) u = u.replace(/([?&])v=\d+/, '$1v=4'); else u += '&v=4'; return u;
   }
   function num(v){v=parseFloat(v)||0;return v?(Math.round(v*10)/10).toFixed(1):'-';}
   function hasSub(it) { return !!(it.subtitle && String(it.subtitle).trim()); }
