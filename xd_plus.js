@@ -407,7 +407,7 @@
   /* ---------- 头部按钮 ---------- */
   function addButton() {
     if ($('#xdp-open')) return;
-    var rand = document.querySelector('button.random');
+    var rand = document.querySelector('button.random') || document.getElementById('btn-shuffle');
     if (!rand) return;
     var b = document.createElement('button');
     b.id = 'xdp-open'; b.type = 'button';
@@ -423,7 +423,7 @@
       '<path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"></path></svg>' +
       '<span>发现</span>';
     b.addEventListener('click', openPanel);
-    var anchor = document.querySelector('button.want') || rand.nextSibling;
+    var anchor = document.querySelector('button.want') || document.getElementById('btn-want') || rand.nextSibling;
     anchor.parentElement.insertBefore(b, anchor);
   }
 
