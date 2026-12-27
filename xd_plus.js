@@ -487,7 +487,7 @@
   }
   function restore(l) {
     setTimeout(function () {
-      var body = document.querySelector('.xdp-body');
+      var body = document.querySelector('#xdp-body');
       if (l.type === 'detail' && l.panelY != null && body &&
           document.querySelector('#xdp-mask.on')) body.scrollTop = l.panelY;
       else if (l.type !== 'zoom') window.scrollTo(0, l.y);
@@ -549,7 +549,7 @@
     }
     cur.forEach(function (c) {
       if (stack.some(function (s) { return s.el === c.el; })) return;
-      var body = document.querySelector('.xdp-body');
+      var body = document.querySelector('#xdp-body');
       c.y = window.scrollY;
       c.panelY = (c.type === 'detail' && body &&
         document.querySelector('#xdp-mask.on')) ? body.scrollTop : null;
