@@ -217,3 +217,20 @@ async function main() {
 }
 
 main().catch(e => { console.error('[sync] ERROR:', e.message); process.exit(1); });
+
+
+// 有链接就自动转已确认：pending 且 link/links 非空 -> pending=false
+const MOVIES_FILE = path.join(ROOT, 'data', 'movies.json');
+function autoConfirmLinked() {
+  try {
+    const movies = JSON.parse(fs.readFileSync(MOVIES_FILE, 'utf8'));
+    let changed = 0;
+    for (const item of movies) {
+      const hasLink = (typeof item.link === 'string' && item.link.trim()) || (Array.isArray(item.links) && item.links.some((l) => (typeof l === 'string' ? l.trim() : l && (l.url || l.href))));
+      if (item.pending && hasLink) { item.pending = false; changed++; }
+    }
+    if (changed && !DRY_RUN) fs.writeFileSync(MOVIES_FILE, JSON.stringify(movies, null, 2), 'utf8');
+    log('auto-confirm: ' + changed + ' linked item(s) pending -> confirmed');
+  } catch (e) { log('auto-confirm skipped:', e.message); }
+}
+autoConfirmLinked();
