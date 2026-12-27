@@ -374,7 +374,7 @@ def auto_confirm_linked():
         changed = 0
         for m in items:
             link = m.get("link")
-            has_link = bool(link.strip()) if isinstance(link, str) else bool(link or m.get("links"))
+            has_link = bool((link.strip() if isinstance(link, str) else link) or m.get("links"))
             if m.get("pending") and has_link:
                 m["pending"] = False
                 changed += 1
