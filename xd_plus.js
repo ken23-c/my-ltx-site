@@ -407,7 +407,7 @@
   /* ---------- 头部按钮 ---------- */
   function addButton() {
     if ($('#xdp-open')) return;
-    var rand = document.querySelector('.header button.random');
+    var rand = document.querySelector('button.random');
     if (!rand) return;
     var b = document.createElement('button');
     b.id = 'xdp-open'; b.type = 'button';
@@ -423,7 +423,7 @@
       '<path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"></path></svg>' +
       '<span>发现</span>';
     b.addEventListener('click', openPanel);
-    var anchor = document.querySelector('.header button.want') || rand.nextSibling;
+    var anchor = document.querySelector('button.want') || rand.nextSibling;
     anchor.parentElement.insertBefore(b, anchor);
   }
 
@@ -458,4 +458,127 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+
+
+/* ---------- 返回修复：发现/详情/大图/弹窗的返回按钮 + 浏览器返回键 ---------- */
+(function () {
+  var stack = [], suppress = 0, btn = null;
+  var css = document.createElement('style');
+  css.textContent =
+    '.ltx-back{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:100000;' +
+    'background:#e8b34b;color:#161616;border:0;border-radius:999px;padding:11px 18px;font-size:15px;' +
+    'font-weight:700;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer}' +
+    '.xdp-close,#xdp-dclose{min-width:44px;min-height:44px;font-size:22px!important}' +
+    'dialog .close{min-width:44px;min-height:44px}';
+  document.head.appendChild(css);
+
+  function isOpen(l) {
+    return l.type === 'dialog' ? !!l.el.open : l.el.classList.contains('on');
+  }
+  function closeEl(l) {
+    if (l.type === 'dialog') { try { l.el.close(); } catch (e) {} return; }
+    var sel = l.type === 'mask' ? '.xdp-close' : (l.type === 'detail' ? '#xdp-dclose' : null);
+    var c = sel && l.el.querySelector(sel);
+    if (c) c.click();
+    else if (l.type === 'zoom') l.el.click();
+    if (isOpen(l)) l.el.classList.remove('on');
+    if (l.type === 'mask') document.body.style.overflow = '';
+  }
+  function restore(l) {
+    setTimeout(function () {
+      var body = document.querySelector('.xdp-body');
+      if (l.type === 'detail' && l.panelY != null && body &&
+          document.querySelector('#xdp-mask.on')) body.scrollTop = l.panelY;
+      else if (l.type !== 'zoom') window.scrollTo(0, l.y);
+    }, 60);
+  }
+  function requestCloseTop() {
+    var l = stack.pop();
+    if (!l) return;
+    suppress++;
+    closeEl(l);
+    restore(l);
+    history.back();
+  }
+  window.addEventListener('popstate', function () {
+    if (suppress > 0) { suppress--; return; }
+    var l = stack.pop();
+    if (!l) return;
+    closeEl(l);
+    restore(l);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var top = stack[stack.length - 1];
+    if (top && top.type !== 'dialog') {
+      e.preventDefault(); e.stopPropagation();
+      requestCloseTop();
+    }
+  }, true);
+
+  function currentLayers() {
+    var out = [], m = document.getElementById('xdp-mask'),
+        d = document.getElementById('xdp-detail'),
+        z = document.getElementById('xdp-zoom');
+    if (m && m.classList.contains('on')) out.push({ type: 'mask', el: m });
+    if (d && d.classList.contains('on')) out.push({ type: 'detail', el: d });
+    if (z && z.classList.contains('on')) out.push({ type: 'zoom', el: z });
+    document.querySelectorAll('dialog[open]').forEach(function (el) {
+      if (!el.classList.contains('gate')) out.push({ type: 'dialog', el: el });
+    });
+    return out;
+  }
+  function ensureBtn() {
+    if (btn && btn.isConnected) return btn;
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'ltx-back'; btn.style.display = 'none';
+    btn.addEventListener('click', requestCloseTop);
+    document.body.appendChild(btn);
+    return btn;
+  }
+  function sync() {
+    var cur = currentLayers();
+    for (var i = stack.length - 1; i >= 0; i--) {
+      if (!cur.some(function (c) { return c.el === stack[i].el; })) {
+        var gone = stack.splice(i, 1)[0];
+        suppress++;
+        restore(gone);
+        history.back();
+      }
+    }
+    cur.forEach(function (c) {
+      if (stack.some(function (s) { return s.el === c.el; })) return;
+      var body = document.querySelector('.xdp-body');
+      c.y = window.scrollY;
+      c.panelY = (c.type === 'detail' && body &&
+        document.querySelector('#xdp-mask.on')) ? body.scrollTop : null;
+      stack.push(c);
+      var st = Object.assign({}, history.state, {
+        y: c.y, ltxBack: stack.length,
+        shown: document.querySelectorAll('.grid .card').length || undefined
+      });
+      history.pushState(st, '', location.href);
+    });
+    cur.forEach(function (c) {
+      if (c.type !== 'dialog' || c.el.querySelector('.ltx-back')) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ltx-back'; b.textContent = '← 返回列表';
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var top = stack[stack.length - 1];
+        if (top && top.el === c.el) requestCloseTop(); else closeEl(c);
+      });
+      c.el.appendChild(b);
+    });
+    var top = stack[stack.length - 1], b = ensureBtn();
+    if (!top || top.type === 'dialog') { b.style.display = 'none'; return; }
+    b.textContent = top.type === 'zoom' ? '← 关闭大图'
+      : top.type === 'detail'
+        ? (document.querySelector('#xdp-mask.on') ? '← 返回发现' : '← 返回列表')
+        : '← 返回主页';
+    b.style.display = '';
+  }
+  setInterval(sync, 300);
+  document.addEventListener('click', function () { setTimeout(sync, 60); }, true);
 })();
