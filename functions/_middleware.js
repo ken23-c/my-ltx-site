@@ -9,8 +9,8 @@ export async function onRequest(context) {
   }
   const text = await res.text();
   const body = text
-    .replaceAll('/api/img?', '/api/img?v=2&')
-    .replaceAll('\\/api\\/img?', '\\/api\\/img?v=2&');
+    .replaceAll('/api/img?', '/api/img?v=3&')
+    .replaceAll('\\/api\\/img?', '\\/api\\/img?v=3&');
   if (body === text) return new Response(text, res);
   const headers = new Headers(res.headers);
   headers.delete('content-length');
